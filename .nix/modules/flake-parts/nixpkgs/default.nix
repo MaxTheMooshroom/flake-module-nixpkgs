@@ -1,9 +1,10 @@
+{ mlib, ... }:
 { lib, flake-parts-lib, ... }:
 let
   inherit (lib) mkOption types;
   inherit (flake-parts-lib) mkPerSystemOption;
 
-  extra-lib = import ./extra-lib.nix { inherit lib flake-parts-lib; };
+  extra-lib = import ./extra-lib.nix { inherit mlib lib flake-parts-lib; };
   inherit (extra-lib) isOrFunctionTo mkPerSystemModule;
 
   overlay-type = isOrFunctionTo (isOrFunctionTo types.pkgs);
@@ -25,14 +26,24 @@ let
       system-enum
       (types.attrTag { system = mkOption { type = system-enum; }; })
     ;
+
+  import-local-modules =
+    map
+      (
+        mlib.turn
+          (lib.flip lib.mergeAttrs { _file = ./default.nix; })
+          mkPerSystemModule
+      )
+    ;
 in
   {
+    _file = ./default.nix;
+
     imports =
       [ ./flake.nix ]
     ++
       (
-        map
-          (x: mkPerSystemModule x // { _file = ./default.nix; })
+        import-local-modules
           [
             (
               lib.mkAliasOptionModule
@@ -43,22 +54,30 @@ in
       )
       ;
 
-    _file = ./default.nix;
-
     options.perSystem =
-      mkPerSystemOption
-        (
-          { system, ... }:
-          let
-            config-type =
-              let
-                check = extra-lib.satisfiesAny [ lib.isFunction builtins.isAttrs ];
-              in
-                types.addCheck
-                  (types.coercedTo types.attrs lib.const (types.functionTo types.attrs))
-                  check
-              ;
-          in
+      let
+        check =
+          mlib.constraints.satisfiesAny
+            [
+              lib.isFunction
+              builtins.isAttrs
+            ]
+          ;
+
+        config-type =
+          types.addCheck
+            (
+              types.coercedTo
+                types.attrs
+                lib.const
+                (types.functionTo types.attrs)
+            )
+            check
+          ;
+      in
+        mkPerSystemOption
+          (
+            { system, ... }:
             {
               options.nixpkgs =
                 {
@@ -235,7 +254,7 @@ in
                 }
                 ;
             }
-        )
+          )
       ;
 
       config.perSystem =

@@ -18,6 +18,26 @@
         "type": "github"
       }
     },
+    "mlib": {
+      "inputs": {
+        "flake-parts": [
+          "flake-parts"
+        ]
+      },
+      "locked": {
+        "lastModified": 1792530533,
+        "narHash": "sha256-gkbBH1vAcJ338QEU5rr1xN0fGPjKArAjYCOaVLRmp7o=",
+        "owner": "MaxTheMooshroom",
+        "repo": "mlib.nix",
+        "rev": "2e19f751c0a91698f07eebeb9b386631a620b82b",
+        "type": "github"
+      },
+      "original": {
+        "owner": "MaxTheMooshroom",
+        "repo": "mlib.nix",
+        "type": "github"
+      }
+    },
     "nixpkgs-lib": {
       "locked": {
         "lastModified": 1795928076,
@@ -35,7 +55,8 @@
     },
     "root": {
       "inputs": {
-        "flake-parts": "flake-parts"
+        "flake-parts": "flake-parts",
+        "mlib": "mlib"
       }
     }
   },

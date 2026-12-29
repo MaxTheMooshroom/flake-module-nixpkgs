@@ -1,17 +1,17 @@
-{ lib, flake-parts-lib, ... }:
+{ mlib, lib, flake-parts-lib, ... }:
 let
   inherit (lib) flip;
-
-  swap = x: f: f x;
-  turn = f: g: x: f (g x);
-
-  satisfiesAny = turn (flip turn swap) (flip builtins.any);
+  inherit (mlib) swap turn;
+  # inherit (mlib.constraints) satisfiesAny;
 
   #? removeAttrByPath :: Set -> [ String ] -> Set;
   removeAttrByPath =
     set: path:
     removeAttrsByPath set (lib.init path) [(lib.last path)]
     ;
+
+  lists.append = mlib.turn (lib.flip lib.concat) lib.singleton;
+  lists.prepend = mlib.turn lib.concat lib.singleton;
 
   #? removeAttrByPath :: Set -> [ String ] -> Set;
   removeAttrsByPath =
@@ -45,13 +45,22 @@ let
           {
             "0" = set;
             "1" = removeAttrs set path;
-            "2" = set // { ${head} = removeAttrs set.${head} (builtins.tail path); };
+            "2" =
+              set
+            //
+              { ${head} = removeAttrs set.${head} (builtins.tail path); }
+              ;
           }
           ;
 
         fallback =
           let
-            last = builtins.foldl' build-op { name = head; prev = set; value = set.${head}; } (builtins.tail path);
+            last =
+              builtins.foldl'
+                build-op
+                { name = head; prev = set; value = set.${head}; }
+                (builtins.tail path)
+              ;
           in
             merge-op set (last // { value = removeAttrs last.value attrs; })
           ;
@@ -59,7 +68,70 @@ let
         cases.${toString len} or fallback
     ;
 
-  isOrFunctionTo = type: lib.types.either type (lib.types.functionTo type);
+  # isOrFunctionTo = type: lib.types.either type (lib.types.functionTo type);
+  isOrFunctionTo =
+    let
+      inherit (mlib.lists) tuple;
+
+      pipe' = lib.flip mlib.trivial.pipe;
+
+      mapDefs =
+        pipe'
+          [
+            (builtins.getAttr "value")
+            lib.toFunction
+            (lib.nameValuePair "value")
+            lib.singleton
+            builtins.listToAttrs
+
+            mlib.trivial.updateAttrsWith
+            map
+          ]
+        ;
+
+      name = "isOrFunctionTo";
+      getDescription = builtins.getAttr "description";
+
+      typeRecipe-base =
+        {
+          check =
+            pipe'
+              [
+                (builtins.getAttr "check")
+                (tuple lib.isFunction)
+                mlib.constraints.satisfiesAny
+              ]
+            ;
+
+          description =
+            pipe'
+              [
+                getDescription
+                (mlib.fanout lists.prepend (tuple "or a function returning"))
+                (builtins.concatStringsSep " ")
+              ]
+            ;
+
+          merge =
+            mlib.turn
+              (mlib.turn (lib.flip mlib.turn mapDefs))
+              (builtins.getAttr "merge")
+            ;
+        }
+        ;
+    in
+      mlib.turn
+        lib.types.mkOptionType
+        (
+          mlib.turn
+            (lib.mergeAttrs { inherit name; })
+            (
+              mlib.turn
+                ((lib.flip builtins.mapAttrs) typeRecipe-base)
+                (mlib.turn lib.const mlib.swap)
+            )
+        )
+    ;
 
   removeModuleOptionsByPath =
     modulepath: options:
@@ -93,7 +165,6 @@ in
       removeAttrsByPath
       removeModuleOptionsByPath
       mkPerSystemModule
-      satisfiesAny
       swap
       turn
       ;
