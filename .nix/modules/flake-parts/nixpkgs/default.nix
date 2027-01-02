@@ -7,7 +7,7 @@ let
   extra-lib = import ./extra-lib.nix { inherit mlib lib flake-parts-lib; };
   inherit (extra-lib) isOrFunctionTo mkPerSystemModule;
 
-  overlay-type = isOrFunctionTo (isOrFunctionTo types.pkgs);
+  overlay-type = types.functionTo (isOrFunctionTo types.pkgs);
 
   pkgsType =
     lib.types.pkgs

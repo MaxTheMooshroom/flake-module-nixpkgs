@@ -15,7 +15,7 @@
     inputs.mlib.lib.mkFlake
       { inherit inputs; }
       (
-        { mlib, lib, config, ... }:
+        { mlib, lib, ... }:
         let
           nixpkgs-module =
             (import ./.nix/modules/flake-parts/nixpkgs)
@@ -51,6 +51,13 @@
                       { pkgs, ... }:
                       {
                         nixpkgs.config = {};
+                        nixpkgs.overlays =
+                          [
+                            (_: { _type = "pkgs"; })
+                            (_: _: { _type = "pkgs"; })
+                          ]
+                          ;
+
                         checks =
                           {
                             validate-pkgs = pkgs.emptyFile;

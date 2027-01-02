@@ -76,17 +76,17 @@ let
       pipe' = lib.flip mlib.trivial.pipe;
 
       mapDefs =
-        pipe'
-          [
-            (builtins.getAttr "value")
-            lib.toFunction
-            (lib.nameValuePair "value")
-            lib.singleton
-            builtins.listToAttrs
-
-            mlib.trivial.updateAttrsWith
-            map
-          ]
+        (flip mlib.trivial.updateAttrsWith)
+          (
+            pipe'
+              [
+                (builtins.getAttr "value")
+                lib.toFunction
+                (lib.nameValuePair "value")
+                lib.singleton
+                builtins.listToAttrs
+              ]
+          )
         ;
 
       name = "isOrFunctionTo";
@@ -114,7 +114,7 @@ let
 
           merge =
             mlib.turn
-              (mlib.turn (lib.flip mlib.turn mapDefs))
+              (mlib.turn (lib.flip mlib.turn (map mapDefs)))
               (builtins.getAttr "merge")
             ;
         }
